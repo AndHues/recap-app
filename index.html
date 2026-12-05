@@ -90,7 +90,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid col
     <div class="full"><label for="account">Account</label><input id="account" list="acctList" placeholder="Account name"></div>
     <div class="full"><label for="title">Event name</label><input id="title" placeholder="Event name"></div>
     <div class="full"><label for="address">Address</label><input id="address"></div>
-    <div><label for="license">License</label><input id="license" placeholder="License number"></div>
+    <div><label for="llc">LLC (licensee name)</label><input id="llc" placeholder="Business name on the license"></div>
     <div><label for="lid">LID</label><input id="lid" inputmode="numeric" placeholder="License ID number"></div>
     <div class="full"><span class="lbl">Event purpose (pick all that apply)</span><input type="hidden" id="type"><div class="tchips" id="typeChips"><label class="tchip"><input type="checkbox" value="Staff training"><span>Staff training</span></label><label class="tchip"><input type="checkbox" value="Bartender education"><span>Bartender education</span></label><label class="tchip"><input type="checkbox" value="Staffed sampling"><span>Staffed sampling</span></label><label class="tchip"><input type="checkbox" value="Rep-led sampling"><span>Rep-led sampling</span></label><label class="tchip"><input type="checkbox" value="Buyer or owner tasting"><span>Buyer or owner tasting</span></label><label class="tchip"><input type="checkbox" value="Menu launch or feature"><span>Menu launch or feature</span></label><label class="tchip"><input type="checkbox" value="New placement launch"><span>New placement launch</span></label><label class="tchip"><input type="checkbox" value="Menu development"><span>Menu development</span></label><label class="tchip"><input type="checkbox" value="Back bar or POS install"><span>Back bar or POS install</span></label><label class="tchip"><input type="checkbox" value="Merch or swag drop-off"><span>Merch or swag drop-off</span></label><label class="tchip"><input type="checkbox" value="Game day event"><span>Game day event</span></label><label class="tchip"><input type="checkbox" value="Holiday event"><span>Holiday event</span></label><label class="tchip"><input type="checkbox" value="Anniversary or party"><span>Anniversary or party</span></label><label class="tchip"><input type="checkbox" value="Toast or shot special"><span>Toast or shot special</span></label><label class="tchip"><input type="checkbox" value="Trade or industry event"><span>Trade or industry event</span></label><label class="tchip"><input type="checkbox" value="Cocktail competition"><span>Cocktail competition</span></label><label class="tchip"><input type="checkbox" value="Other"><span>Other</span></label></div></div>
     <div><label for="date">Date</label><input id="date" type="date"></div>
@@ -181,7 +181,7 @@ details.set>summary::after{content:"+";font-size:24px;color:var(--teal)}details.
     <div><label for="pDivision">Division</label><input id="pDivision" data-p="division"></div>
     <div><label for="pRoute">Route number</label><input id="pRoute" data-p="route" inputmode="numeric"></div>
   </div>
-  <h3>My accounts</h3><p class="hint">Typing a saved account's name on a recap fills its address, license and LID. Accounts are also added here automatically when you save a recap.</p>
+  <h3>My accounts</h3><p class="hint">Typing a saved account's name on a recap fills its address, LLC and LID. Accounts are also added here automatically when you save a recap.</p>
   <div id="accts"></div>
   <button class="btn ghost" type="button" id="addAcct">Add account</button>
   <h3>Supplier post hashtags</h3><p class="hint">A post is only made when a brand on your recap matches a line below. Skip this if you don't make supplier posts.</p>
@@ -282,7 +282,7 @@ pre.post{white-space:pre-wrap;background:var(--card);border:1px solid var(--line
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const FIELDS=['account','title','address','license','lid','type','date','time','program','moreBrands','headcount','sampled','sold','trained','btlStart','btlEnd','sellIn','placements','spend','placementList','happened','feedback','feedbackBy','followUp','next','internal'];
+const FIELDS=['account','title','address','llc','lid','type','date','time','program','moreBrands','headcount','sampled','sold','trained','btlStart','btlEnd','sellIn','placements','spend','placementList','happened','feedback','feedbackBy','followUp','next','internal'];
 const BRANDS=[
  [/jameson|absolut|kahl[uú]a|malibu|skrewball|jefferson|glenlivet|redbreast|midleton|\bspot\b|aberlour|chivas|c[oó]digo|altos|avi[oó]n|del maguey|beefeater|plymouth|monkey 47|malfy|martell|rabbit hole|smooth ambler/i,'Pernod Ricard'],
  [/wild turkey|russell|espol[oó]n|aperol|campari|grand marnier|courvoisier|skyy|cinzano/i,'Campari'],
@@ -358,7 +358,7 @@ $('f').addEventListener('input',e=>{
     const list=r.closest('#drinks')?rec.drinks:r.closest('#swag')?rec.swag:rec.photos;
     if(k) list[i][k]=e.target.value;}
   if(e.target.id==='account'){const a=CFG.accounts[acctKey(e.target.value)];
-    if(a){['address','license','lid'].forEach(k=>{if(!$(k).value&&a[k])$(k).value=a[k];});}}
+    if(a){['address','llc','lid'].forEach(k=>{if(!$(k).value&&a[k])$(k).value=a[k];});}}
   calc();
 });
 $('f').addEventListener('click',e=>{
@@ -370,7 +370,7 @@ $('f').addEventListener('click',e=>{
     calc();}
 });
 $('accts').addEventListener('click',e=>{if(!e.target.matches('.x'))return;const i=+e.target.closest('.acct').dataset.a;acctRows.splice(i,1);setAccts(acctRows);renderAccts();});
-$('addAcct').onclick=()=>{acctRows.push({name:'',address:'',license:'',lid:''});CFG._blank=(CFG._blank||0)+1;renderAccts();const ins=$('accts').querySelectorAll('.acct:last-child input');if(ins[0])ins[0].focus();};
+$('addAcct').onclick=()=>{acctRows.push({name:'',address:'',llc:'',lid:''});CFG._blank=(CFG._blank||0)+1;renderAccts();const ins=$('accts').querySelectorAll('.acct:last-child input');if(ins[0])ins[0].focus();};
 $('teamBtn').onclick=async()=>{readTags();try{await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:{tags:CFG.tags,postTo:CFG.postTo}})],{type:'application/json'}),'Recap_Hashtags_for_Team.json','application/json');}
   catch(e){status(e&&e.name==='AbortError'?'Cancelled.':'Could not make the hashtag file. Try again.');}};
 $('welcomeSet').onclick=()=>$('setBtn').click();
@@ -398,7 +398,7 @@ const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return
 const money=v=>'$'+(+v).toLocaleString('en-US',{minimumFractionDigits:+v%1?2:0,maximumFractionDigits:2});
 function header(){
   const meta=[fmtDate(rec.date),rec.time].filter(Boolean).join(' · ');
-  const loc=[rec.address,rec.license&&('License '+rec.license),rec.lid&&('LID '+rec.lid)].filter(Boolean).join(' · ');
+  const loc=[rec.address,rec.llc,rec.lid&&('LID '+rec.lid)].filter(Boolean).join(' · ');
   return `<div class="hd"><div class="kick">Event recap${rec.program?' · '+esc(rec.program):''}</div>
    <div class="nm">${esc(rec.account||'Account name')}</div><div class="ev">${esc(rec.title||'Event')}</div>
    ${meta?`<div class="meta">${esc(meta)}</div>`:''}${rec.type?`<div class="meta">Purpose: ${esc(rec.type)}</div>`:''}${loc?`<div class="meta">${esc(loc)}</div>`:''}
@@ -516,11 +516,11 @@ const acctArr=()=>Object.values(CFG.accounts).map(a=>({...a}));
 function setAccts(list){CFG.accounts={};for(const a of list)if(a.name&&a.name.trim())CFG.accounts[acctKey(a.name)]=a;CFG._blank=list.filter(a=>!a.name||!a.name.trim()).length;saveCfg();
   $('acctList').innerHTML=Object.values(CFG.accounts).map(a=>`<option value="${esc(a.name)}">`).join('');}
 let acctRows=[];
-function renderAccts(){acctRows=acctArr();for(let k=0;k<(CFG._blank||0);k++)acctRows.push({name:'',address:'',license:'',lid:''});
+function renderAccts(){acctRows=acctArr();for(let k=0;k<(CFG._blank||0);k++)acctRows.push({name:'',address:'',llc:'',lid:''});
   $('accts').innerHTML=acctRows.map((a,i)=>`<div class="acct" data-a="${i}">
    <div><label>Account</label><input data-k="name" value="${esc(a.name)}"></div>
    <div><label>Address</label><input data-k="address" value="${esc(a.address)}"></div>
-   <div><label>License</label><input data-k="license" value="${esc(a.license)}"></div>
+   <div><label>LLC</label><input data-k="llc" value="${esc(a.llc)}"></div>
    <div><label>LID</label><input data-k="lid" inputmode="numeric" value="${esc(a.lid)}"></div>
    <button class="x" type="button" aria-label="Remove account">&times;</button></div>`).join('');}
 function readTags(){CFG.tags={base:$('tBase').value.split(/\s+/).filter(Boolean),
@@ -532,9 +532,9 @@ function applyCfg(){CFG={profile:{},accounts:{},tags:{base:[],brand:[]},postTo:'
   $('tBase').value=(CFG.tags.base||[]).join(' ');$('tBrand').value=(CFG.tags.brand||[]).map(([k,t])=>k+' = '+t).join('\n');$('tTo').value=CFG.postTo||'';renderAccts();
   $('acctList').innerHTML=Object.values(CFG.accounts).map(a=>`<option value="${esc(a.name)}">`).join('');}
 function learnAccount(){if(!rec.account)return;const k=acctKey(rec.account),old=CFG.accounts[k]||{};
-  const nu={name:rec.account,address:rec.address||old.address||'',license:rec.license||old.license||'',lid:rec.lid||old.lid||''};
+  const nu={name:rec.account,address:rec.address||old.address||'',llc:rec.llc||old.llc||'',lid:rec.lid||old.lid||''};
   if(JSON.stringify(nu)!==JSON.stringify(old)){CFG.accounts[k]=nu;saveCfg();applyCfg();}}
-const plain=()=>{fromForm();return JSON.parse(JSON.stringify({...rec,updatedAt:new Date().toISOString()}));};
+const plain=()=>{fromForm();const o=JSON.parse(JSON.stringify({...rec,updatedAt:new Date().toISOString()}));delete o.license;return o;};
 async function loadList(){savedList=((await idb('recaps','readonly',st=>st.getAll()))||[]).map(d=>({id:d.id,data:d}))
   .sort((a,b)=>String(b.data.date||'').localeCompare(String(a.data.date||'')));fillSaved();}
 async function loadPhotos(){for(const p of rec.photos){if(!URLS.has(p.pid)){const b=await idb('photos','readonly',st=>st.get(p.pid));if(b)URLS.set(p.pid,URL.createObjectURL(b));}}renderPhotos();schedule();}
