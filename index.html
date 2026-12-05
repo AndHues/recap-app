@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Event Recap Builder</title>
+<meta name="theme-color" content="#0d7680"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Recaps">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
+<style>
+/* VOICE: practical field tool, calm and quick to fill on a phone between stops.
+   IDEA: the event clipboard a rep fills at the bar, which becomes the leave-behind report.
+   PICTURE: the form itself, then the live PDF pages it produces.
+   COLOUR and TYPE: newspaper desk card: white, ink, teal #0d7680, claret #990f3d; Libre Franklin.
+   LAYOUT: one calm column of sections, sticky action bar, preview pages below. */
+@font-face{font-family:"Libre Franklin";font-weight:400;font-display:swap;src:url(fonts/lf-400.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:600;font-display:swap;src:url(fonts/lf-600.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:800;font-display:swap;src:url(fonts/lf-800.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--card:light-dark(#f7f5f3,#1f1d1c);--ink:light-dark(#1a1817,#eeeae6);--mute:light-dark(#625b56,#a59d97);--line:light-dark(#ddd6d0,#38332f);--teal:light-dark(#0d7680,#3fb3bc);--claret:light-dark(#990f3d,#e0567f);--field:light-dark(#ffffff,#121110)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{padding:calc(22px + env(safe-area-inset-top)) max(5vw,16px) 14px;border-bottom:3px solid var(--teal);display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(26px,4vw,36px);font-weight:800}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pick select{max-width:280px}
+</style>
+<header class="top">
+  <div><h1>Event Recap Builder</h1><p>Internal recaps for suppliers: show the results behind the spend. Works offline; everything saves on this phone.</p></div>
+  <div class="pick">
+    <select id="saved" aria-label="Saved recaps"><option value="">Saved recaps loading</option></select>
+    <button class="btn ghost" id="newBtn" type="button">New recap</button>
+    <button class="btn ghost" id="backupBtn" type="button">Back up</button>
+    <label class="btn ghost" for="restore" style="display:inline-flex;align-items:center">Restore<input id="restore" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+
+<style>
+main{max-width:780px;margin:0 auto;padding:18px max(4vw,14px) 140px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:0 0 16px}
+.sec h2{font-size:19px;font-weight:800;margin-bottom:4px}
+.sec .hint{color:var(--mute);font-size:13.5px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13.5px;font-weight:600;margin-bottom:4px}
+input,select,textarea{width:100%;font:16px/1.35 "Libre Franklin",system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 11px;min-height:44px}
+textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid color-mix(in srgb,var(--teal) 45%,transparent);outline-offset:1px;border-color:var(--teal)}
+.calc{font-size:13px;color:var(--teal);font-weight:600;margin-top:4px;min-height:18px}
+.btn{font:600 15px "Libre Franklin",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--teal)}
+.btn.warn{border-color:var(--claret);color:var(--claret);background:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:grid;grid-template-columns:1.2fr 1fr 1.4fr 44px;gap:8px;align-items:end;margin-bottom:8px}
+.row.swag{grid-template-columns:1fr 1.3fr 70px 1.1fr 44px}
+.x{min-height:44px;width:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12.5px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--field)}
+.chip.p{border-color:var(--teal);color:var(--teal);font-weight:600}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.row,.row.swag{grid-template-columns:minmax(0,1fr) 44px}.row>div:not(:last-child),.row.swag>div:not(:last-child){grid-column:1}.row .x{grid-column:2;grid-row:1}}
+</style>
+<main>
+<form id="f" autocomplete="off">
+<section class="sec">
+  <h2>Event</h2><p class="hint">Who, where and when. The date goes into the PDF file names.</p>
+  <div class="grid">
+    <div class="full"><label for="account">Account</label><input id="account" list="acctList" placeholder="Account name"></div>
+    <div class="full"><label for="title">Event name</label><input id="title" placeholder="Event name"></div>
+    <div class="full"><label for="address">Address</label><input id="address"></div>
+    <div><label for="license">License</label><input id="license" placeholder="License number"></div>
+    <div><label for="lid">LID</label><input id="lid" inputmode="numeric" placeholder="License ID number"></div>
+    <div class="full"><label for="type">Activation type</label><select id="type"><option value="">Choose</option><option>Staffed sampling</option><option>Rep-led sampling</option><option>Game day event</option><option>Anniversary or party</option><option>Menu launch or feature</option><option>Holiday event</option><option>Toast or shot special</option><option>Other</option></select></div>
+    <div><label for="date">Date</label><input id="date" type="date"></div>
+    <div><label for="time">Time</label><input id="time" placeholder="6 to 8 pm"></div>
+    <div class="full"><label for="program">Program or promo</label><input id="program" placeholder="Wild Turkey fall sampling, Jameson NFL"></div>
+  </div>
+  <datalist id="acctList"></datalist>
+</section>
+
+<section class="sec">
+  <h2>Featured drinks</h2><p class="hint">Brand names drive the supplier labels and the post hashtags.</p>
+  <div id="drinks"></div>
+  <button class="btn ghost" type="button" id="addDrink">Add drink</button>
+  <div style="margin-top:14px"><label for="moreBrands">Other brands supported (comma separated)</label><input id="moreBrands" placeholder="Espolon, Aperol"></div>
+  <div class="chips" id="brandChips"></div>
+</section>
+
+<section class="sec">
+  <h2>Supplier metrics</h2><p class="hint">Leave blank anything you did not track; blanks stay off the PDFs.</p>
+  <div class="grid3">
+    <div><label for="headcount">Guests in the room</label><input id="headcount" type="number" inputmode="numeric" min="0"></div>
+    <div><label for="sampled">Consumers sampled</label><input id="sampled" type="number" inputmode="numeric" min="0"></div>
+    <div><label for="sold">Featured drinks sold</label><input id="sold" type="number" inputmode="numeric" min="0"><div class="calc" id="conv"></div></div>
+    <div><label for="trained">Staff trained</label><input id="trained" type="number" inputmode="numeric" min="0"></div>
+    <div><label for="btlStart">Bottles at start</label><input id="btlStart" type="number" inputmode="decimal" min="0" step="0.25"></div>
+    <div><label for="btlEnd">Bottles at end</label><input id="btlEnd" type="number" inputmode="decimal" min="0" step="0.25"><div class="calc" id="used"></div></div>
+    <div><label for="sellIn">Sell-in (bottles)</label><input id="sellIn" type="number" inputmode="numeric" min="0"></div>
+    <div><label for="placements">New placements</label><input id="placements" type="number" inputmode="numeric" min="0"></div>
+    <div><label for="spend">Brand spend ($)</label><input id="spend" type="number" inputmode="decimal" min="0" step="0.01"></div>
+    <div class="full"><label for="placementList">Placements, menu or feature won</label><input id="placementList" placeholder="New placements, menu or feature wins"></div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>The story</h2>
+  <div class="grid">
+    <div class="full"><label for="happened">What happened</label><textarea id="happened" placeholder="Two or three sentences on the night."></textarea></div>
+    <div class="full"><label for="feedback">Account feedback or quote</label><textarea id="feedback" style="min-height:70px"></textarea></div>
+    <div><label for="feedbackBy">Quote from</label><input id="feedbackBy" placeholder="Name, title"></div>
+    <div><label for="followUp">Follow-up order</label><input id="followUp" placeholder="12 x 1L WT 101 on 12/2"></div>
+    <div class="full"><label for="next">Next steps</label><textarea id="next" style="min-height:70px" placeholder="Reorder check 30, 60, 90 days; menu stays through December"></textarea></div>
+  </div>
+</section>
+
+<style>
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.ph{background:var(--field);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+.ph .b{padding:8px;display:grid;gap:6px}
+.ph input,.ph select{min-height:38px;padding:7px 8px;font-size:14px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mute);font-size:14px}
+.drop input{display:none}
+.drop .btn{margin-top:8px}
+.note{font-size:13px;color:var(--claret);margin-top:8px}
+</style>
+<section class="sec">
+  <h2>Photos</h2><p class="hint">Setup, menu or feature, guests with the drink, bartender, back bar. No liquid to lips, nobody who may be under 21, no competing brands in frame.</p>
+  <label class="drop" for="file">Take a photo or add from your camera roll<br><span class="btn">Add photos</span><input id="file" type="file" accept="image/*" multiple></label>
+  <div class="note" id="photoNote" hidden></div>
+  <div class="photos" id="photos"></div>
+</section>
+
+<section class="sec">
+  <h2>Merch and swag</h2><p class="hint">What went out at this event or drop-off. Giveaways are never tied to a purchase.</p>
+  <div id="swag"></div>
+  <button class="btn ghost" type="button" id="addSwag">Add item</button>
+</section>
+
+<section class="sec">
+  <h2>My details</h2><p class="hint">Printed in the PDF footer. Saved only on this phone. Loading your private setup file fills these in.</p>
+  <div class="grid">
+    <div><label for="pName">Name</label><input id="pName" data-p="name"></div>
+    <div><label for="pCompany">Company</label><input id="pCompany" data-p="company"></div>
+    <div><label for="pPhone">Phone</label><input id="pPhone" data-p="phone" inputmode="tel"></div>
+    <div><label for="pEmail">Email</label><input id="pEmail" data-p="email" inputmode="email"></div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>Internal notes</h2><p class="hint">For you only. Never printed on the PDF or the post.</p>
+  <textarea id="internal" style="min-height:70px" placeholder="Payout notes, who to follow up with"></textarea>
+</section>
+</form>
+
+<style>
+.prev h2{font-size:22px;font-weight:800;margin:26px 0 6px}
+.prev .hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs .btn[aria-pressed=true]{background:var(--teal);color:#fff}
+.stage{overflow:auto;border:1px solid var(--line);border-radius:12px;background:light-dark(#e9e5e1,#0c0c0c);padding:14px}
+.scaler{transform-origin:top left}
+pre.post{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;font:15px/1.5 "Libre Franklin",sans-serif;margin:0}
+</style>
+<section class="prev">
+  <h2>Preview and export</h2><p class="hint">This is exactly what the PDF will look like.</p>
+  <div class="tabs">
+    <button class="btn ghost" type="button" data-v="supplier" aria-pressed="true">Supplier recap</button>
+    <button class="btn ghost" type="button" data-v="speakeasy" aria-pressed="false">Supplier post</button>
+  </div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler"></div></div>
+  <div id="postWrap" hidden><pre class="post" id="post"></pre></div>
+</section>
+</main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;z-index:5}
+.status{font-size:13px;color:var(--mute);flex-basis:100%;text-align:center;min-height:18px}
+</style>
+<div class="bar">
+  <button class="btn" type="button" id="saveBtn">Save</button>
+  <button class="btn ghost" type="button" id="pdfBtn">Export PDF</button>
+  <button class="btn ghost" type="button" id="copyBtn" hidden>Copy post</button>
+  <button class="btn warn" type="button" id="delBtn" hidden>Delete</button>
+  <div class="status" id="status" role="status"></div>
+</div>
+
+<style>
+/* PDF page templates: fixed print colours, letter size at 96 dpi */
+#render{position:absolute;left:-10000px;top:0}
+.pg{width:816px;height:1056px;background:#fff;color:#1a1817;font:14px/1.45 "Libre Franklin",Arial,sans-serif;position:relative;overflow:hidden;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.pg .hd{background:#0d7680;color:#fff;padding:34px 48px 26px}
+.pg .kick{font-size:13px;font-weight:600;letter-spacing:.02em;opacity:.9}
+.pg .nm{font-size:40px;font-weight:800;line-height:1.05;margin:6px 0 6px}
+.pg .ev{font-size:18px;font-weight:600}
+.pg .meta{font-size:13px;opacity:.92;margin-top:8px}
+.pg .bd{padding:24px 48px 70px}
+.pg h3{font-size:15px;font-weight:800;color:#0d7680;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid #e7e1db}
+.pg .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pg .tile{border:1px solid #e1dad3;border-radius:8px;padding:10px 12px}
+.pg .tile b{display:block;font-size:26px;font-weight:800;line-height:1.1;color:#1a1817}
+.pg .tile span{font-size:12px;color:#625b56}
+.pg .dr{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.pg .dr div{border-left:3px solid #0d7680;padding:2px 0 2px 10px}
+.pg .dr b{display:block;font-size:15px}
+.pg .dr span{font-size:12.5px;color:#625b56}
+.pg p{margin:0 0 8px}
+.pg .q{border-left:3px solid #990f3d;padding:4px 0 4px 12px;font-style:italic;font-size:15px}
+.pg .q small{display:block;font-style:normal;color:#625b56;font-size:12.5px;margin-top:4px}
+.pg table{width:100%;border-collapse:collapse;font-size:13px}
+.pg th{text-align:left;background:#f1ece7;padding:6px 8px;font-size:12px}
+.pg td{padding:6px 8px;border-bottom:1px solid #ece6e0}
+.pg td.n{text-align:right}
+.pg .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pg .chip{font-size:12px;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;border:0}
+.pg .ft{position:absolute;left:48px;right:48px;bottom:22px;font-size:11.5px;color:#7a726c;display:flex;justify-content:space-between;border-top:1px solid #e7e1db;padding-top:8px}
+.pg .gal{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pg figure{margin:0}
+.pg figure img{display:block;width:100%;height:250px;object-fit:cover;border-radius:6px;background:#eee}
+.pg figcaption{font-size:12px;color:#625b56;margin-top:4px}
+.pg .tag{font-weight:700;color:#1a1817}
+</style>
+<div id="render" aria-hidden="true"></div>
+
+<script src="html2canvas.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FIELDS=['account','title','address','license','lid','type','date','time','program','moreBrands','headcount','sampled','sold','trained','btlStart','btlEnd','sellIn','placements','spend','placementList','happened','feedback','feedbackBy','followUp','next','internal'];
+const BRANDS=[
+ [/jameson|absolut|kahl[uú]a|malibu|skrewball|jefferson|glenlivet|redbreast|midleton|\bspot\b|aberlour|chivas|c[oó]digo|altos|avi[oó]n|del maguey|beefeater|plymouth|monkey 47|malfy|martell|rabbit hole|smooth ambler/i,'Pernod Ricard'],
+ [/wild turkey|russell|espol[oó]n|aperol|campari|grand marnier|courvoisier|skyy|cinzano/i,'Campari'],
+ [/whistle ?pig/i,'WhistlePig'],[/cuervo|1800|tincup|bushmills|stranahan|gran coramino/i,'Proximo'],
+ [/luxardo|nikka|frey ranch/i,'Hotaling'],[/glen moray|sobieski|cutty|marie brizard|dunville/i,'Sazerac'],
+ [/licor 43/i,'Zamora'],[/dos hombres/i,'Dos Hombres'],[/goslings/i,'GEM']];
+/* Private settings (profile, accounts, post hashtags) live only on this device; none are in this code */
+let CFG={profile:{},accounts:{},tags:{base:[],brand:[]},postTo:''};
+const acctKey=n=>String(n||'').trim().toLowerCase();
+const brandInfo=b=>{let sup='';for(const [re,x] of BRANDS) if(re.test(b)){sup=x;break;}
+  const hit=(CFG.tags.brand||[]).find(([k])=>k&&b.toLowerCase().includes(String(k).toLowerCase()));return {s:sup,t:hit?hit[1]:''};};
+
+let rec=blank(), view='supplier', savedList=[];
+function blank(){return {id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),drinks:[{name:'',brand:'',spec:''}],swag:[],photos:[]};}
+
+/* ---------- form <-> state ---------- */
+function toForm(){
+  for(const k of FIELDS) $(k).value=rec[k]??'';
+  renderDrinks();renderSwag();renderPhotos();calc();
+}
+function fromForm(){for(const k of FIELDS) rec[k]=$(k).value.trim();}
+function renderDrinks(){
+  $('drinks').innerHTML=rec.drinks.map((d,i)=>`<div class="row" data-i="${i}">
+   <div><label>Drink</label><input data-k="name" value="${esc(d.name)}" placeholder="Drink name"></div>
+   <div><label>Brand</label><input data-k="brand" value="${esc(d.brand)}" placeholder="Brand"></div>
+   <div><label>Spec or note</label><input data-k="spec" value="${esc(d.spec)}" placeholder="2 oz, orange bitters"></div>
+   <button class="x" type="button" aria-label="Remove drink">&times;</button></div>`).join('');
+}
+function renderSwag(){
+  $('swag').innerHTML=rec.swag.map((s,i)=>`<div class="row swag" data-i="${i}">
+   <div><label>Brand</label><input data-k="brand" value="${esc(s.brand)}"></div>
+   <div><label>Item</label><input data-k="item" value="${esc(s.item)}" placeholder="Beanie"></div>
+   <div><label>Qty</label><input data-k="qty" type="number" inputmode="numeric" min="0" value="${esc(s.qty)}"></div>
+   <div><label>Purpose</label><select data-k="purpose">${['Guest giveaway','Staff','Back bar or display','Raffle','Drop-off only'].map(o=>`<option${o===s.purpose?' selected':''}>${o}</option>`).join('')}</select></div>
+   <button class="x" type="button" aria-label="Remove item">&times;</button></div>`).join('');
+}
+const TAGS=['Setup','Menu or feature','Guests','Bartender','Back bar','Swag','Other'];
+function renderPhotos(){
+  $('photos').innerHTML=rec.photos.map((p,i)=>`<div class="ph" data-i="${i}"><img alt="" src="${esc(photoSrc(p))}">
+   <div class="b"><select data-k="tag" aria-label="Photo type">${TAGS.map(t=>`<option${t===p.tag?' selected':''}>${t}</option>`).join('')}</select>
+   <input data-k="caption" value="${esc(p.caption)}" placeholder="Caption" aria-label="Caption">
+   <button class="btn warn" type="button" data-rm>Remove</button></div></div>`).join('');
+}
+const URLS=new Map();const photoSrc=p=>URLS.get(p.pid)||'';
+function brands(){
+  const set=new Map();
+  const add=b=>{b=b.trim();if(!b)return;const k=b.toLowerCase();if(!set.has(k))set.set(k,{name:b,...brandInfo(b)});};
+  rec.drinks.forEach(d=>add(d.brand));(rec.moreBrands||'').split(',').forEach(add);rec.swag.forEach(s=>add(s.brand||''));
+  return [...set.values()];
+}
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+function derived(){
+  const s=num(rec.sampled),so=num(rec.sold),a=num(rec.btlStart),b=num(rec.btlEnd);
+  return {conv:s&&so!=null?Math.round(so/s*100):null,used:a!=null&&b!=null?Math.max(0,+(a-b).toFixed(2)):null};
+}
+function calc(){
+  fromForm();const d=derived();
+  $('conv').textContent=d.conv!=null?`${d.conv}% of sampled guests bought one`:'';
+  $('used').textContent=d.used!=null?`${d.used} bottles used`:'';
+  $('brandChips').innerHTML=brands().map(b=>`<span class="chip${b.t?' p':''}">${esc(b.name)}${b.s?' · '+esc(b.s):''}</span>`).join('');
+  draft();schedule();
+}
+
+/* ---------- events ---------- */
+$('f').addEventListener('input',e=>{
+  if(e.target.dataset.p){CFG.profile={...CFG.profile,[e.target.dataset.p]:e.target.value.trim()};saveCfg();schedule();return;}
+  const r=e.target.closest('[data-i]');
+  if(r){const i=+r.dataset.i,k=e.target.dataset.k;
+    const list=r.closest('#drinks')?rec.drinks:r.closest('#swag')?rec.swag:rec.photos;
+    if(k) list[i][k]=e.target.value;}
+  if(e.target.id==='account'){const a=CFG.accounts[acctKey(e.target.value)];
+    if(a){['address','license','lid'].forEach(k=>{if(!$(k).value&&a[k])$(k).value=a[k];});}}
+  calc();
+});
+$('f').addEventListener('click',e=>{
+  const r=e.target.closest('[data-i]');if(!r)return;
+  if(e.target.matches('.x,[data-rm]')){const i=+r.dataset.i;
+    if(r.closest('#drinks')){rec.drinks.splice(i,1);if(!rec.drinks.length)rec.drinks.push({name:'',brand:'',spec:''});renderDrinks();}
+    else if(r.closest('#swag')){rec.swag.splice(i,1);renderSwag();}
+    else {const [gone]=rec.photos.splice(i,1);if(gone&&gone.pid)idb('photos','readwrite',st=>st.delete(gone.pid)).catch(()=>{});renderPhotos();}
+    calc();}
+});
+$('addDrink').onclick=()=>{rec.drinks.push({name:'',brand:'',spec:''});renderDrinks();};
+$('addSwag').onclick=()=>{rec.swag.push({brand:'',item:'',qty:'',purpose:'Guest giveaway'});renderSwag();};
+$('file').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';
+  for(const f of files){
+    try{const blob=await shrink(f);const pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      await idb('photos','readwrite',st=>st.put(blob,pid));URLS.set(pid,URL.createObjectURL(blob));
+      rec.photos.push({pid,tag:'Guests',caption:''});renderPhotos();}
+    catch{note('One photo could not be read or stored. Try a JPEG or PNG, or free up space on the phone.');}
+  }
+  calc();
+});
+function note(t){$('photoNote').hidden=false;$('photoNote').textContent=t;}
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.85);};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej();};img.src=u;});}
+
+/* ---------- PDF templates ---------- */
+const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});};
+const money=v=>'$'+(+v).toLocaleString('en-US',{minimumFractionDigits:+v%1?2:0,maximumFractionDigits:2});
+function header(){
+  const meta=[fmtDate(rec.date),rec.time].filter(Boolean).join(' · ');
+  const loc=[rec.address,rec.license&&('License '+rec.license),rec.lid&&('LID '+rec.lid)].filter(Boolean).join(' · ');
+  return `<div class="hd"><div class="kick">Event recap${rec.program?' · '+esc(rec.program):''}</div>
+   <div class="nm">${esc(rec.account||'Account name')}</div><div class="ev">${esc(rec.title||rec.type||'Event')}</div>
+   ${meta?`<div class="meta">${esc(meta)}</div>`:''}${loc?`<div class="meta">${esc(loc)}</div>`:''}
+   ${brands().length?`<div class="chips">${brands().map(b=>`<span class="chip">${esc(b.name)}</span>`).join('')}</div>`:''}</div>`;
+}
+const foot=(n,t)=>{const p=CFG.profile||{};return `<div class="ft"><span>${esc([p.name,p.company,p.phone,p.email].filter(Boolean).join(' · '))}</span><span>${n} of ${t}</span></div>`;};
+function drinksHtml(){const d=rec.drinks.filter(x=>x.name||x.brand);if(!d.length)return '';
+  return `<h3>Featured drinks</h3><div class="dr">${d.map(x=>`<div><b>${esc(x.name||x.brand)}</b><span>${esc([x.name?x.brand:'',x.spec].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`;}
+function swagHtml(){const s=rec.swag.filter(x=>x.item);if(!s.length)return '';
+  return `<h3>Merch and swag</h3><table><tr><th>Brand</th><th>Item</th><th class="n">Qty</th><th>Purpose</th></tr>
+   ${s.map(x=>`<tr><td>${esc(x.brand)}</td><td>${esc(x.item)}</td><td class="n">${esc(x.qty)}</td><td>${esc(x.purpose)}</td></tr>`).join('')}</table>`;}
+function quoteHtml(){return rec.feedback?`<h3>What the account said</h3><div class="q">${esc(rec.feedback)}${rec.feedbackBy?`<small>${esc(rec.feedbackBy)}</small>`:''}</div>`:'';}
+function tiles(){
+  const d=derived();
+  const t=[['Guests in the room',rec.headcount],['Consumers sampled',rec.sampled],['Featured drinks sold',rec.sold],['Sample to purchase',d.conv!=null?d.conv+'%':''],
+   ['Staff trained',rec.trained],['Bottles used',d.used??''],['Sell-in (bottles)',rec.sellIn],['New placements',rec.placements],['Brand spend',num(rec.spend)!=null?money(rec.spend):'']]
+   .filter(x=>x[1]!==''&&x[1]!=null);
+  return t.length?`<h3>Results</h3><div class="tiles">${t.map(x=>`<div class="tile"><b>${esc(x[1])}</b><span>${x[0]}</span></div>`).join('')}</div>`:'';
+}
+function photoPages(){
+  const ph=rec.photos.filter(photoSrc);const out=[];
+  for(let i=0;i<ph.length;i+=6){
+    out.push(`<div class="hd" style="padding:22px 48px"><div class="kick">${esc(rec.account||'')} · ${esc(fmtDate(rec.date))}</div><div class="ev" style="font-size:22px;font-weight:800">Photos</div></div>
+     <div class="bd"><div class="gal">${ph.slice(i,i+6).map(p=>`<figure><img src="${esc(photoSrc(p))}" crossorigin="anonymous"><figcaption><span class="tag">${esc(p.tag)}</span>${p.caption?' · '+esc(p.caption):''}</figcaption></figure>`).join('')}</div></div>`);
+  }
+  return out;
+}
+function pagesFor(){
+  let p1=header()+`<div class="bd">`+tiles()+drinksHtml()+(rec.placementList?`<h3>Placements, menu and features</h3><p>${esc(rec.placementList)}</p>`:'')
+    +(rec.happened?`<h3>What happened</h3><p>${esc(rec.happened)}</p>`:'')+quoteHtml()+swagHtml()
+    +(rec.followUp?`<h3>Follow-up order</h3><p>${esc(rec.followUp)}</p>`:'')+(rec.next?`<h3>Next steps</h3><p>${esc(rec.next)}</p>`:'')+'</div>';
+  return [p1,...photoPages()];
+}
+function build(target,v){
+  const pages=pagesFor(v);
+  target.innerHTML=pages.map((h,i)=>`<div class="pg">${h}${foot(i+1,pages.length)}</div>`).join('');
+  target.querySelectorAll('.pg').forEach(fit);
+}
+function fit(pg){const bd=pg.querySelector('.bd');if(!bd)return;let s=14;
+  while(pg.scrollHeight>pg.clientHeight+1&&s>10){s-=.5;bd.style.fontSize=s+'px';bd.querySelectorAll('.tile b').forEach(b=>b.style.fontSize=(s*1.7)+'px');}}
+
+/* ---------- preview ---------- */
+let t0;function schedule(){clearTimeout(t0);t0=setTimeout(preview,350);}
+function preview(){
+  fromForm();
+  const isPost=view==='speakeasy';
+  $('stage').hidden=isPost;$('postWrap').hidden=!isPost;$('copyBtn').hidden=!isPost;$('pdfBtn').hidden=isPost;
+  if(isPost){$('post').textContent=speakeasy();return;}
+  build($('scaler'),view);
+  const w=$('stage').clientWidth-28,k=Math.min(1,w/816);
+  $('scaler').style.transform=`scale(${k})`;$('scaler').style.height=($('scaler').scrollHeight*k)+'px';$('scaler').style.width='816px';
+}
+new ResizeObserver(()=>{if(view!=='speakeasy')preview();}).observe($('stage'));
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;
+  document.querySelectorAll('.tabs [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));preview();});
+
+function speakeasy(){
+  const pr=brands().filter(b=>b.t);
+  if(!(CFG.tags.brand||[]).length) return 'Load your private setup file (Restore) to turn on supplier posts and hashtags.';
+  if(!pr.length) return 'None of the brands on this recap have post hashtags in your setup, so there is no post for this event.';
+  const names=pr.map(b=>b.name).filter((n,i,a)=>!a.some((m,j)=>j!==i&&m.length<n.length&&n.toLowerCase().startsWith(m.toLowerCase())));
+  const res=[rec.sampled&&`${rec.sampled} guests sampled`,rec.sold&&`${rec.sold} featured drinks sold`,rec.trained&&`${rec.trained} staff trained`,
+    rec.placements&&`${rec.placements} new placement${+rec.placements===1?'':'s'}`,rec.sellIn&&`${rec.sellIn} bottle sell-in`,rec.placementList].filter(Boolean);
+  const drinks=rec.drinks.filter(x=>x.name&&pr.some(b=>x.brand&&b.name.toLowerCase()===x.brand.toLowerCase()));
+  const tags=[...(CFG.tags.base||[]),...new Set(pr.map(b=>b.t))];
+  return [`${rec.title||'Event'} at ${rec.account||'the account'} with ${names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0]}`,'',
+    rec.happened||`${fmtDate(rec.date)}: ${rec.type||'activation'} at ${rec.account||'the account'}.`,
+    drinks.length?'\nOn the menu:\n'+drinks.map(x=>`- ${x.name} with ${x.brand}`).join('\n'):'',
+    res.length?'\nResults: '+res.join('; ')+'.':'',
+    `\nBig thanks to the ${rec.account||'account'} team for hosting.`,'\n'+tags.join(' '),
+    '\nAttach 2 or 3 photos: the setup, guests with the drinks, the bartender making the drink.'].filter(x=>x!=='').join('\n').replace(/\n{3,}/g,'\n\n');
+}
+
+/* ---------- export ---------- */
+const slug=s=>(s||'Recap').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
+$('pdfBtn').onclick=async()=>{
+  fromForm();const btn=$('pdfBtn');btn.disabled=true;status('Building the PDF');
+  try{
+    if(!window.html2canvas||!window.jspdf) throw new Error('lib');
+    await document.fonts.ready;
+    const r=$('render');build(r,view);
+    await Promise.all([...r.querySelectorAll('img')].map(i=>i.complete?0:new Promise(z=>{i.onload=i.onerror=z;})));
+    const pdf=new jspdf.jsPDF({unit:'pt',format:'letter'});
+    const pgs=[...r.querySelectorAll('.pg')];
+    for(let i=0;i<pgs.length;i++){status(`Rendering page ${i+1} of ${pgs.length}`);
+      const c=await html2canvas(pgs[i],{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false});
+      if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,612,792);}
+    r.innerHTML='';
+    const name=`${slug(rec.account)}_Recap_${rec.date||'undated'}.pdf`;
+    const blob=pdf.output('blob');
+    await deliver(blob,name,'application/pdf');
+  }catch(e){status(e&&e.name==='AbortError'?'Share cancelled.':e&&e.message==='lib'?'The PDF tools did not load. Reload the app once with signal.':'Could not build the PDF ('+(e.message||'error')+').');}
+  finally{btn.disabled=false;}
+};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(speakeasy());status('Post copied.'+(CFG.postTo?' Paste it in '+CFG.postTo+'.':''));}catch{status('Copy was blocked. Select the text and copy it.');}};
+function status(t){$('status').textContent=t;}
+
+/* ---------- delivery: share sheet on phones, download elsewhere ---------- */
+async function deliver(blob,name,type){
+  const file=new File([blob],name,{type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});status('Shared '+name);return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),20000);status('Downloaded '+name);
+}
+
+/* ---------- storage: IndexedDB on this device ---------- */
+let DBH;
+function openDB(){return DBH||(DBH=new Promise((res,rej)=>{const q=indexedDB.open('recapApp',2);
+  q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('recaps'))d.createObjectStore('recaps',{keyPath:'id'});if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos');if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta');};
+  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}));}
+async function idb(store,mode,fn){const d=await openDB();return new Promise((res,rej)=>{const tx=d.transaction(store,mode);const st=tx.objectStore(store);
+  const q=fn(st);let out;if(q)q.onsuccess=()=>{out=q.result;};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});}
+let cfgT;function saveCfg(){clearTimeout(cfgT);cfgT=setTimeout(()=>idb('meta','readwrite',st=>st.put(CFG,'config')).catch(()=>{}),400);}
+function applyCfg(){CFG={profile:{},accounts:{},tags:{base:[],brand:[]},postTo:'',...CFG};CFG.tags={base:[],brand:[],...(CFG.tags||{})};
+  document.querySelectorAll('[data-p]').forEach(i=>{i.value=CFG.profile[i.dataset.p]||'';});
+  $('acctList').innerHTML=Object.values(CFG.accounts).map(a=>`<option value="${esc(a.name)}">`).join('');}
+function learnAccount(){if(!rec.account)return;const k=acctKey(rec.account),old=CFG.accounts[k]||{};
+  const nu={name:rec.account,address:rec.address||old.address||'',license:rec.license||old.license||'',lid:rec.lid||old.lid||''};
+  if(JSON.stringify(nu)!==JSON.stringify(old)){CFG.accounts[k]=nu;saveCfg();applyCfg();}}
+const plain=()=>{fromForm();return JSON.parse(JSON.stringify({...rec,updatedAt:new Date().toISOString()}));};
+async function loadList(){savedList=((await idb('recaps','readonly',st=>st.getAll()))||[]).map(d=>({id:d.id,data:d}))
+  .sort((a,b)=>String(b.data.date||'').localeCompare(String(a.data.date||'')));fillSaved();}
+async function loadPhotos(){for(const p of rec.photos){if(!URLS.has(p.pid)){const b=await idb('photos','readonly',st=>st.get(p.pid));if(b)URLS.set(p.pid,URL.createObjectURL(b));}}renderPhotos();schedule();}
+let saveT;function draft(){if(!rec.account&&!rec.title)return;clearTimeout(saveT);saveT=setTimeout(async()=>{try{await idb('recaps','readwrite',st=>st.put(plain()));await loadList();$('saved').value=rec.id;$('delBtn').hidden=false;try{localStorage.setItem('lastRecap',rec.id);}catch{}}catch{}},900);}
+$('saveBtn').onclick=async()=>{const btn=$('saveBtn');btn.disabled=true;
+  try{learnAccount();await idb('recaps','readwrite',st=>st.put(plain()));await loadList();$('saved').value=rec.id;$('delBtn').hidden=false;status('Saved '+(rec.account||'recap')+' on this phone.');try{localStorage.setItem('lastRecap',rec.id);}catch{}}
+  catch(e){status('Save failed. The phone may be out of storage.');}finally{btn.disabled=false;}};
+$('delBtn').onclick=async()=>{
+  if($('delBtn').dataset.c!=='1'){$('delBtn').dataset.c='1';$('delBtn').textContent='Tap again to delete';setTimeout(()=>{$('delBtn').dataset.c='';$('delBtn').textContent='Delete';},4000);return;}
+  try{const pids=rec.photos.map(p=>p.pid);await idb('recaps','readwrite',st=>st.delete(rec.id));for(const k of pids)await idb('photos','readwrite',st=>st.delete(k));
+    status('Deleted.');rec=blank();toForm();await loadList();$('delBtn').hidden=true;preview();}catch{status('Delete failed.');}
+  $('delBtn').dataset.c='';$('delBtn').textContent='Delete';};
+$('newBtn').onclick=()=>{rec=blank();toForm();$('saved').value='';$('delBtn').hidden=true;status('New recap started.');preview();};
+$('saved').onchange=async()=>{const d=savedList.find(x=>x.id===$('saved').value);if(!d)return;
+  rec={...blank(),...JSON.parse(JSON.stringify(d.data))};if(!rec.drinks?.length)rec.drinks=[{name:'',brand:'',spec:''}];rec.swag=rec.swag||[];rec.photos=(rec.photos||[]).filter(p=>p.pid);
+  toForm();$('delBtn').hidden=false;status('Opened '+(rec.account||'recap')+'.');await loadPhotos();try{localStorage.setItem('lastRecap',rec.id);}catch{}};
+function fillSaved(){
+  const cur=$('saved').value;
+  $('saved').innerHTML=`<option value="">${savedList.length?'Open a saved recap':'No saved recaps yet'}</option>`+savedList.map(d=>{const x=d.data;
+    return `<option value="${esc(d.id)}">${esc([x.date,x.account,x.title].filter(Boolean).join(' · ')||d.id)}</option>`;}).join('');
+  $('saved').value=savedList.some(d=>d.id===cur)?cur:'';
+}
+/* backup and restore: one JSON file with every recap and its photos */
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});
+$('backupBtn').onclick=async()=>{try{status('Packing the backup');const all=(await idb('recaps','readonly',st=>st.getAll()))||[];const photos={};
+  for(const r of all)for(const p of r.photos||[]){const b=await idb('photos','readonly',st=>st.get(p.pid));if(b)photos[p.pid]=await b64(b);}
+  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:CFG,recaps:all,photos})],{type:'application/json'}),`Recaps_Backup_${day}.json`,'application/json');}
+  catch(e){status(e&&e.name==='AbortError'?'Backup cancelled.':'Backup failed.');}};
+$('restore').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='recapApp')throw 0;
+    for(const [pid,u] of Object.entries(j.photos||{})){const b=await (await fetch(u)).blob();await idb('photos','readwrite',st=>st.put(b,pid));}
+    if(j.config){const c=j.config;CFG={...CFG,...c,profile:{...CFG.profile,...(c.profile||{})},accounts:{...CFG.accounts,...(c.accounts||{})},tags:{...CFG.tags,...(c.tags||{})}};applyCfg();await idb('meta','readwrite',st=>st.put(CFG,'config'));}
+    for(const r of j.recaps||[])await idb('recaps','readwrite',st=>st.put(r));await loadList();preview();status(`Restored ${(j.recaps||[]).length} recaps`+(j.config?' and your settings.':'.'));}
+  catch{status('That file is not a recap backup.');}});
+
+toForm();preview();
+(async()=>{try{const c=await idb('meta','readonly',st=>st.get('config'));if(c)CFG=c;applyCfg();preview();await loadList();const last=localStorage.getItem('lastRecap');if(last&&savedList.some(x=>x.id===last)){$('saved').value=last;$('saved').onchange();}}
+  catch{$('saved').innerHTML='<option value="">Storage unavailable in this browser</option>';}
+  if(navigator.storage&&navigator.storage.persist)try{await navigator.storage.persist();}catch{}
+})();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
