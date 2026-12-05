@@ -61,6 +61,13 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid col
 .btn:disabled{opacity:.45;cursor:default}
 .row{display:grid;grid-template-columns:1.2fr 1fr 1.4fr 44px;gap:8px;align-items:end;margin-bottom:8px}
 .row.swag{grid-template-columns:1fr 1.3fr 70px 1.1fr 44px}
+.lbl{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px}
+.tchips{display:flex;flex-wrap:wrap;gap:8px}
+.tchip{display:inline-flex;margin:0;font-weight:500;cursor:pointer}
+.tchip input{position:absolute;opacity:0;width:1px;height:1px}
+.tchip span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--field);font-size:14.5px}
+.tchip input:checked+span{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.tchip input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--teal) 45%,transparent)}
 .x{min-height:44px;width:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font-size:12.5px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--field)}
@@ -77,7 +84,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid col
     <div class="full"><label for="address">Address</label><input id="address"></div>
     <div><label for="license">License</label><input id="license" placeholder="License number"></div>
     <div><label for="lid">LID</label><input id="lid" inputmode="numeric" placeholder="License ID number"></div>
-    <div class="full"><label for="type">Activation type</label><select id="type"><option value="">Choose</option><option>Staffed sampling</option><option>Rep-led sampling</option><option>Game day event</option><option>Anniversary or party</option><option>Menu launch or feature</option><option>Holiday event</option><option>Toast or shot special</option><option>Other</option></select></div>
+    <div class="full"><span class="lbl">Event purpose (pick all that apply)</span><input type="hidden" id="type"><div class="tchips" id="typeChips"><label class="tchip"><input type="checkbox" value="Staff training"><span>Staff training</span></label><label class="tchip"><input type="checkbox" value="Bartender education"><span>Bartender education</span></label><label class="tchip"><input type="checkbox" value="Staffed sampling"><span>Staffed sampling</span></label><label class="tchip"><input type="checkbox" value="Rep-led sampling"><span>Rep-led sampling</span></label><label class="tchip"><input type="checkbox" value="Buyer or owner tasting"><span>Buyer or owner tasting</span></label><label class="tchip"><input type="checkbox" value="Menu launch or feature"><span>Menu launch or feature</span></label><label class="tchip"><input type="checkbox" value="New placement launch"><span>New placement launch</span></label><label class="tchip"><input type="checkbox" value="Menu development"><span>Menu development</span></label><label class="tchip"><input type="checkbox" value="Back bar or POS install"><span>Back bar or POS install</span></label><label class="tchip"><input type="checkbox" value="Merch or swag drop-off"><span>Merch or swag drop-off</span></label><label class="tchip"><input type="checkbox" value="Game day event"><span>Game day event</span></label><label class="tchip"><input type="checkbox" value="Holiday event"><span>Holiday event</span></label><label class="tchip"><input type="checkbox" value="Anniversary or party"><span>Anniversary or party</span></label><label class="tchip"><input type="checkbox" value="Toast or shot special"><span>Toast or shot special</span></label><label class="tchip"><input type="checkbox" value="Trade or industry event"><span>Trade or industry event</span></label><label class="tchip"><input type="checkbox" value="Cocktail competition"><span>Cocktail competition</span></label><label class="tchip"><input type="checkbox" value="Other"><span>Other</span></label></div></div>
     <div><label for="date">Date</label><input id="date" type="date"></div>
     <div><label for="time">Time</label><input id="time" placeholder="6 to 8 pm"></div>
     <div class="full"><label for="program">Program or promo</label><input id="program" placeholder="Wild Turkey fall sampling, Jameson NFL"></div>
@@ -207,7 +214,7 @@ pre.post{white-space:pre-wrap;background:var(--card);border:1px solid var(--line
 
 <style>
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;z-index:5}
-.status{font-size:13px;color:var(--mute);flex-basis:100%;text-align:center;min-height:18px}
+.status{font-size:13px;color:var(--mute);flex-basis:100%;text-align:center;min-height:18px;overflow-wrap:anywhere}
 </style>
 <div class="bar">
   <button class="btn" type="button" id="saveBtn">Save</button>
@@ -280,6 +287,7 @@ function blank(){return {id:'r'+Date.now().toString(36)+Math.random().toString(3
 /* ---------- form <-> state ---------- */
 function toForm(){
   for(const k of FIELDS) $(k).value=rec[k]??'';
+  {const on=String(rec.type||'').split(',').map(x=>x.trim()).filter(Boolean);document.querySelectorAll('#typeChips input').forEach(c=>{c.checked=on.includes(c.value);});}
   renderDrinks();renderSwag();renderPhotos();calc();
 }
 function fromForm(){for(const k of FIELDS) rec[k]=$(k).value.trim();}
@@ -327,6 +335,7 @@ function calc(){
 
 /* ---------- events ---------- */
 $('f').addEventListener('input',e=>{
+  if(e.target.closest('#typeChips')){$('type').value=[...document.querySelectorAll('#typeChips input:checked')].map(x=>x.value).join(', ');}
   if(e.target.dataset.p){CFG.profile={...CFG.profile,[e.target.dataset.p]:e.target.value.trim()};saveCfg();schedule();return;}
   if(e.target.closest('#accts')){const rw=e.target.closest('.acct');acctRows[+rw.dataset.a][e.target.dataset.k]=e.target.value.trim();setAccts(acctRows);return;}
   if(['tBase','tBrand','tTo'].includes(e.target.id)){readTags();saveCfg();schedule();return;}
@@ -376,8 +385,8 @@ function header(){
   const meta=[fmtDate(rec.date),rec.time].filter(Boolean).join(' · ');
   const loc=[rec.address,rec.license&&('License '+rec.license),rec.lid&&('LID '+rec.lid)].filter(Boolean).join(' · ');
   return `<div class="hd"><div class="kick">Event recap${rec.program?' · '+esc(rec.program):''}</div>
-   <div class="nm">${esc(rec.account||'Account name')}</div><div class="ev">${esc(rec.title||rec.type||'Event')}</div>
-   ${meta?`<div class="meta">${esc(meta)}</div>`:''}${loc?`<div class="meta">${esc(loc)}</div>`:''}
+   <div class="nm">${esc(rec.account||'Account name')}</div><div class="ev">${esc(rec.title||'Event')}</div>
+   ${meta?`<div class="meta">${esc(meta)}</div>`:''}${rec.type?`<div class="meta">Purpose: ${esc(rec.type)}</div>`:''}${loc?`<div class="meta">${esc(loc)}</div>`:''}
    ${brands().length?`<div class="chips">${brands().map(b=>`<span class="chip">${esc(b.name)}</span>`).join('')}</div>`:''}</div>`;
 }
 const foot=(n,t)=>{const p=CFG.profile||{};return `<div class="ft"><span>${esc([p.name,p.phone,p.email].filter(Boolean).join(' · '))}</span><span>${n} of ${t}</span></div>`;};
