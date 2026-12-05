@@ -141,15 +141,36 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid col
   <button class="btn ghost" type="button" id="addSwag">Add item</button>
 </section>
 
-<section class="sec">
-  <h2>My details</h2><p class="hint">Printed in the PDF footer. Saved only on this phone. Loading your private setup file fills these in.</p>
+<style>
+details.set>summary{cursor:pointer;list-style:none;font-size:19px;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:space-between}
+details.set>summary::after{content:"+";font-size:24px;color:var(--teal)}details.set[open]>summary::after{content:"\2212"}
+.set h3{font-size:16px;font-weight:800;margin:18px 0 4px}
+.acct{display:grid;grid-template-columns:1.3fr 1.8fr 1fr 1fr 44px;gap:8px;align-items:end;margin-bottom:8px}
+@media(max-width:600px){.acct{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;padding-bottom:10px;border-bottom:1px solid var(--line)}.acct>div:nth-child(1){grid-column:1/3;grid-row:1}.acct .x{grid-column:3;grid-row:1}.acct>div:nth-child(2){grid-column:1/-1;grid-row:2}.acct>div:nth-child(3){grid-column:1;grid-row:3}.acct>div:nth-child(4){grid-column:2/-1;grid-row:3}}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+<details class="sec set" id="settings">
+  <summary>Settings</summary>
+  <p class="hint">Everything here is saved only on this phone. Each person sets up their own.</p>
+  <h3>My details</h3><p class="hint">Printed in the PDF footer.</p>
   <div class="grid">
-    <div><label for="pName">Name</label><input id="pName" data-p="name"></div>
-    <div><label for="pCompany">Company</label><input id="pCompany" data-p="company"></div>
-    <div><label for="pPhone">Phone</label><input id="pPhone" data-p="phone" inputmode="tel"></div>
-    <div><label for="pEmail">Email</label><input id="pEmail" data-p="email" inputmode="email"></div>
+    <div><label for="pName">Name</label><input id="pName" data-p="name" autocomplete="name"></div>
+    <div><label for="pCompany">Company</label><input id="pCompany" data-p="company" autocomplete="organization"></div>
+    <div><label for="pPhone">Phone</label><input id="pPhone" data-p="phone" inputmode="tel" autocomplete="tel"></div>
+    <div><label for="pEmail">Email</label><input id="pEmail" data-p="email" inputmode="email" autocomplete="email"></div>
   </div>
-</section>
+  <h3>My accounts</h3><p class="hint">Typing a saved account's name on a recap fills its address, license and LID. Accounts are also added here automatically when you save a recap.</p>
+  <div id="accts"></div>
+  <button class="btn ghost" type="button" id="addAcct">Add account</button>
+  <h3>Supplier post hashtags</h3><p class="hint">The post tab only builds a post when a recap's brands match a line below.</p>
+  <div class="grid">
+    <div class="full"><label for="tBase">Hashtags on every post</label><input id="tBase" placeholder="#StateTag #RegionTag"></div>
+    <div class="full"><label for="tBrand">Brand hashtags, one per line: brand = #Tag</label><textarea id="tBrand" style="min-height:130px" placeholder="jameson = #BrandTag"></textarea></div>
+    <div class="full"><label for="tTo">Where posts go (optional)</label><input id="tTo" placeholder="Community or channel name"></div>
+  </div>
+  <h3>Share with your team</h3><p class="hint">Makes a file with only the hashtags and post settings, never your details, accounts or recaps. A teammate opens the app, taps Restore and picks it.</p>
+  <div class="btnrow"><button class="btn ghost" type="button" id="teamBtn">Share team setup</button></div>
+</details>
 
 <section class="sec">
   <h2>Internal notes</h2><p class="hint">For you only. Never printed on the PDF or the post.</p>
@@ -299,6 +320,8 @@ function calc(){
 /* ---------- events ---------- */
 $('f').addEventListener('input',e=>{
   if(e.target.dataset.p){CFG.profile={...CFG.profile,[e.target.dataset.p]:e.target.value.trim()};saveCfg();schedule();return;}
+  if(e.target.closest('#accts')){const rw=e.target.closest('.acct');acctRows[+rw.dataset.a][e.target.dataset.k]=e.target.value.trim();setAccts(acctRows);return;}
+  if(['tBase','tBrand','tTo'].includes(e.target.id)){readTags();saveCfg();schedule();return;}
   const r=e.target.closest('[data-i]');
   if(r){const i=+r.dataset.i,k=e.target.dataset.k;
     const list=r.closest('#drinks')?rec.drinks:r.closest('#swag')?rec.swag:rec.photos;
@@ -315,6 +338,10 @@ $('f').addEventListener('click',e=>{
     else {const [gone]=rec.photos.splice(i,1);if(gone&&gone.pid)idb('photos','readwrite',st=>st.delete(gone.pid)).catch(()=>{});renderPhotos();}
     calc();}
 });
+$('accts').addEventListener('click',e=>{if(!e.target.matches('.x'))return;const i=+e.target.closest('.acct').dataset.a;acctRows.splice(i,1);setAccts(acctRows);renderAccts();});
+$('addAcct').onclick=()=>{acctRows.push({name:'',address:'',license:'',lid:''});CFG._blank=(CFG._blank||0)+1;renderAccts();const ins=$('accts').querySelectorAll('.acct:last-child input');if(ins[0])ins[0].focus();};
+$('teamBtn').onclick=async()=>{readTags();try{await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:{tags:CFG.tags,postTo:CFG.postTo}})],{type:'application/json'}),'Recap_App_Team_Setup.json','application/json');}
+  catch(e){status(e&&e.name==='AbortError'?'Share cancelled.':'Could not share the team setup.');}};
 $('addDrink').onclick=()=>{rec.drinks.push({name:'',brand:'',spec:''});renderDrinks();};
 $('addSwag').onclick=()=>{rec.swag.push({brand:'',item:'',qty:'',purpose:'Guest giveaway'});renderSwag();};
 $('file').addEventListener('change',async e=>{
@@ -397,7 +424,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 
 function speakeasy(){
   const pr=brands().filter(b=>b.t);
-  if(!(CFG.tags.brand||[]).length) return 'Load your private setup file (Restore) to turn on supplier posts and hashtags.';
+  if(!(CFG.tags.brand||[]).length) return 'Add your post hashtags in Settings, or Restore a team setup file, to turn on supplier posts.';
   if(!pr.length) return 'None of the brands on this recap have post hashtags in your setup, so there is no post for this event.';
   const names=pr.map(b=>b.name).filter((n,i,a)=>!a.some((m,j)=>j!==i&&m.length<n.length&&n.toLowerCase().startsWith(m.toLowerCase())));
   const res=[rec.sampled&&`${rec.sampled} guests sampled`,rec.sold&&`${rec.sold} featured drinks sold`,rec.trained&&`${rec.trained} staff trained`,
@@ -452,8 +479,22 @@ function openDB(){return DBH||(DBH=new Promise((res,rej)=>{const q=indexedDB.ope
 async function idb(store,mode,fn){const d=await openDB();return new Promise((res,rej)=>{const tx=d.transaction(store,mode);const st=tx.objectStore(store);
   const q=fn(st);let out;if(q)q.onsuccess=()=>{out=q.result;};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});}
 let cfgT;function saveCfg(){clearTimeout(cfgT);cfgT=setTimeout(()=>idb('meta','readwrite',st=>st.put(CFG,'config')).catch(()=>{}),400);}
+const acctArr=()=>Object.values(CFG.accounts).map(a=>({...a}));
+function setAccts(list){CFG.accounts={};for(const a of list)if(a.name&&a.name.trim())CFG.accounts[acctKey(a.name)]=a;CFG._blank=list.filter(a=>!a.name||!a.name.trim()).length;saveCfg();
+  $('acctList').innerHTML=Object.values(CFG.accounts).map(a=>`<option value="${esc(a.name)}">`).join('');}
+let acctRows=[];
+function renderAccts(){acctRows=acctArr();for(let k=0;k<(CFG._blank||0);k++)acctRows.push({name:'',address:'',license:'',lid:''});
+  $('accts').innerHTML=acctRows.map((a,i)=>`<div class="acct" data-a="${i}">
+   <div><label>Account</label><input data-k="name" value="${esc(a.name)}"></div>
+   <div><label>Address</label><input data-k="address" value="${esc(a.address)}"></div>
+   <div><label>License</label><input data-k="license" value="${esc(a.license)}"></div>
+   <div><label>LID</label><input data-k="lid" inputmode="numeric" value="${esc(a.lid)}"></div>
+   <button class="x" type="button" aria-label="Remove account">&times;</button></div>`).join('');}
+function readTags(){CFG.tags={base:$('tBase').value.split(/\s+/).filter(Boolean),
+  brand:$('tBrand').value.split('\n').map(l=>l.split('=')).filter(x=>x.length>=2&&x[0].trim()&&x[1].trim()).map(x=>[x[0].trim(),x.slice(1).join('=').trim()])};CFG.postTo=$('tTo').value.trim();}
 function applyCfg(){CFG={profile:{},accounts:{},tags:{base:[],brand:[]},postTo:'',...CFG};CFG.tags={base:[],brand:[],...(CFG.tags||{})};
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=CFG.profile[i.dataset.p]||'';});
+  $('tBase').value=(CFG.tags.base||[]).join(' ');$('tBrand').value=(CFG.tags.brand||[]).map(([k,t])=>k+' = '+t).join('\n');$('tTo').value=CFG.postTo||'';renderAccts();
   $('acctList').innerHTML=Object.values(CFG.accounts).map(a=>`<option value="${esc(a.name)}">`).join('');}
 function learnAccount(){if(!rec.account)return;const k=acctKey(rec.account),old=CFG.accounts[k]||{};
   const nu={name:rec.account,address:rec.address||old.address||'',license:rec.license||old.license||'',lid:rec.lid||old.lid||''};
