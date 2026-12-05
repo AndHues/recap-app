@@ -34,11 +34,10 @@ h1,h2,h3{margin:0;line-height:1.1}
 <header class="top">
   <div><h1>Event Recap Builder</h1><p>Internal recaps for suppliers: show the results behind the spend. Works offline; everything saves on this phone.</p></div>
   <div class="pick">
-    <select id="saved" aria-label="Saved recaps"><option value="">Saved recaps loading</option></select>
+    <select id="saved" aria-label="My saved recaps"><option value="">Saved recaps loading</option></select>
     <button class="btn ghost" id="newBtn" type="button">New recap</button>
     <button class="btn ghost" id="setBtn" type="button">Settings</button>
-    <button class="btn ghost" id="backupBtn" type="button">Back up</button>
-    <label class="btn ghost" for="restore" style="display:inline-flex;align-items:center">Restore<input id="restore" type="file" accept=".json,application/json" hidden></label>
+
   </div>
 </header>
 
@@ -75,6 +74,15 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid col
 @media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.row,.row.swag{grid-template-columns:minmax(0,1fr) 44px}.row>div:not(:last-child),.row.swag>div:not(:last-child){grid-column:1}.row .x{grid-column:2;grid-row:1}}
 </style>
 <main>
+<style>.welcome{background:color-mix(in srgb,var(--teal) 10%,var(--bg));border:1px solid var(--teal);border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.welcome h2{font-size:19px;font-weight:800;margin-bottom:6px}.welcome ol{margin:6px 0 10px;padding-left:20px}.welcome li{margin:4px 0}</style>
+<div class="welcome" id="welcome" hidden>
+  <h2>Welcome. Two steps to start:</h2>
+  <ol><li>Tap <b>Settings</b> and type your name, phone and email. You only do this once.</li>
+  <li>Tap <b>New recap</b> and fill in your event.</li></ol>
+  <p class="hint" style="margin:0">Everything you type stays on this phone. It works with no signal.</p>
+  <div class="btnrow"><button class="btn" type="button" id="welcomeSet">Open Settings</button></div>
+</div>
 <form id="f" autocomplete="off">
 <section class="sec">
   <h2>Event</h2><p class="hint">Who, where and when. The date goes into the PDF file names.</p>
@@ -161,14 +169,14 @@ details.set>summary::after{content:"+";font-size:24px;color:var(--teal)}details.
 </style>
 <details class="sec set" id="settings">
   <summary>Settings</summary>
-  <p class="hint">Everything here is saved only on this phone. Each person sets up their own.</p>
+  <p class="hint">Set this up once. Just type in the boxes below; there is nothing to download or install. Everything here stays on this phone only.</p>
   <h3>My details</h3><p class="hint">Name, phone and email print in the PDF footer.</p>
   <div class="grid">
     <div><label for="pName">Name</label><input id="pName" data-p="name" autocomplete="name"></div>
     <div><label for="pPhone">Phone</label><input id="pPhone" data-p="phone" inputmode="tel" autocomplete="tel"></div>
     <div class="full"><label for="pEmail">Email</label><input id="pEmail" data-p="email" inputmode="email" autocomplete="email"></div>
   </div>
-  <h3>Private details</h3><p class="hint">Never printed, posted or included in a team setup. Kept only on this phone and in your own Back up file.</p>
+  <h3>Private details</h3><p class="hint">Never printed or shared with anyone. Kept only on this phone and in your own saved copy.</p>
   <div class="grid">
     <div><label for="pDivision">Division</label><input id="pDivision" data-p="division"></div>
     <div><label for="pRoute">Route number</label><input id="pRoute" data-p="route" inputmode="numeric"></div>
@@ -176,14 +184,20 @@ details.set>summary::after{content:"+";font-size:24px;color:var(--teal)}details.
   <h3>My accounts</h3><p class="hint">Typing a saved account's name on a recap fills its address, license and LID. Accounts are also added here automatically when you save a recap.</p>
   <div id="accts"></div>
   <button class="btn ghost" type="button" id="addAcct">Add account</button>
-  <h3>Supplier post hashtags</h3><p class="hint">The post tab only builds a post when a recap's brands match a line below.</p>
+  <h3>Supplier post hashtags</h3><p class="hint">A post is only made when a brand on your recap matches a line below. Skip this if you don't make supplier posts.</p>
   <div class="grid">
     <div class="full"><label for="tBase">Hashtags on every post</label><input id="tBase" placeholder="#StateTag #RegionTag"></div>
     <div class="full"><label for="tBrand">Brand hashtags, one per line: brand = #Tag</label><textarea id="tBrand" style="min-height:130px" placeholder="jameson = #BrandTag"></textarea></div>
     <div class="full"><label for="tTo">Where posts go (optional)</label><input id="tTo" placeholder="Community or channel name"></div>
   </div>
-  <h3>Share with your team</h3><p class="hint">Makes a file with only the hashtags and post settings, never your details, accounts or recaps. A teammate opens the app, taps Restore and picks it.</p>
-  <div class="btnrow"><button class="btn ghost" type="button" id="teamBtn">Share team setup</button></div>
+  <h3>Send the hashtag list to a teammate</h3><p class="hint">Saves the hashtags above into a small file you can text or email to a coworker, so they don't have to type them. It never includes your details, accounts or recaps.</p>
+  <div class="btnrow"><button class="btn ghost" type="button" id="teamBtn">Send hashtags to a teammate</button></div>
+
+  <h3>Save a copy of my recaps</h3><p class="hint">Makes one file with all your recaps and photos. Email it to yourself or save it to Files so nothing is lost if you change or lose your phone.</p>
+  <div class="btnrow"><button class="btn ghost" id="backupBtn" type="button">Save a copy of my recaps</button></div>
+
+  <h3>Open a file someone sent you (optional)</h3><p class="hint">Only use this if you were sent a file from this app, like a hashtag list from a teammate or a copy of your own recaps from another phone. Tap the button and pick the file. It adds to what is already here and does not erase anything.</p>
+  <div class="btnrow"><label class="btn ghost" for="restore" style="display:inline-flex;align-items:center">Open a file<input id="restore" type="file" accept=".json,application/json" hidden></label></div>
 </details>
 
 <section class="sec">
@@ -336,7 +350,7 @@ function calc(){
 /* ---------- events ---------- */
 $('f').addEventListener('input',e=>{
   if(e.target.closest('#typeChips')){$('type').value=[...document.querySelectorAll('#typeChips input:checked')].map(x=>x.value).join(', ');}
-  if(e.target.dataset.p){CFG.profile={...CFG.profile,[e.target.dataset.p]:e.target.value.trim()};saveCfg();schedule();return;}
+  if(e.target.dataset.p){CFG.profile={...CFG.profile,[e.target.dataset.p]:e.target.value.trim()};saveCfg();schedule();if(e.target.dataset.p==='name'&&CFG.profile.name)$('welcome').hidden=true;return;}
   if(e.target.closest('#accts')){const rw=e.target.closest('.acct');acctRows[+rw.dataset.a][e.target.dataset.k]=e.target.value.trim();setAccts(acctRows);return;}
   if(['tBase','tBrand','tTo'].includes(e.target.id)){readTags();saveCfg();schedule();return;}
   const r=e.target.closest('[data-i]');
@@ -357,8 +371,9 @@ $('f').addEventListener('click',e=>{
 });
 $('accts').addEventListener('click',e=>{if(!e.target.matches('.x'))return;const i=+e.target.closest('.acct').dataset.a;acctRows.splice(i,1);setAccts(acctRows);renderAccts();});
 $('addAcct').onclick=()=>{acctRows.push({name:'',address:'',license:'',lid:''});CFG._blank=(CFG._blank||0)+1;renderAccts();const ins=$('accts').querySelectorAll('.acct:last-child input');if(ins[0])ins[0].focus();};
-$('teamBtn').onclick=async()=>{readTags();try{await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:{tags:CFG.tags,postTo:CFG.postTo}})],{type:'application/json'}),'Recap_App_Team_Setup.json','application/json');}
-  catch(e){status(e&&e.name==='AbortError'?'Share cancelled.':'Could not share the team setup.');}};
+$('teamBtn').onclick=async()=>{readTags();try{await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:{tags:CFG.tags,postTo:CFG.postTo}})],{type:'application/json'}),'Recap_Hashtags_for_Team.json','application/json');}
+  catch(e){status(e&&e.name==='AbortError'?'Cancelled.':'Could not make the hashtag file. Try again.');}};
+$('welcomeSet').onclick=()=>$('setBtn').click();
 $('setBtn').onclick=()=>{const d=$('settings');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});};
 $('addDrink').onclick=()=>{rec.drinks.push({name:'',brand:'',spec:''});renderDrinks();};
 $('addSwag').onclick=()=>{rec.swag.push({brand:'',item:'',qty:'',purpose:'Guest giveaway'});renderSwag();};
@@ -442,7 +457,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 
 function speakeasy(){
   const pr=brands().filter(b=>b.t);
-  if(!(CFG.tags.brand||[]).length) return 'Add your post hashtags in Settings, or Restore a team setup file, to turn on supplier posts.';
+  if(!(CFG.tags.brand||[]).length) return 'To make a post, add your hashtags in Settings. If a teammate sent you their hashtag file, open it in Settings with Open a file.';
   if(!pr.length) return 'None of the brands on this recap have post hashtags in your setup, so there is no post for this event.';
   const names=pr.map(b=>b.name).filter((n,i,a)=>!a.some((m,j)=>j!==i&&m.length<n.length&&n.toLowerCase().startsWith(m.toLowerCase())));
   const res=[rec.sampled&&`${rec.sampled} guests sampled`,rec.sold&&`${rec.sold} featured drinks sold`,rec.trained&&`${rec.trained} staff trained`,
@@ -510,8 +525,10 @@ function renderAccts(){acctRows=acctArr();for(let k=0;k<(CFG._blank||0);k++)acct
    <button class="x" type="button" aria-label="Remove account">&times;</button></div>`).join('');}
 function readTags(){CFG.tags={base:$('tBase').value.split(/\s+/).filter(Boolean),
   brand:$('tBrand').value.split('\n').map(l=>l.split('=')).filter(x=>x.length>=2&&x[0].trim()&&x[1].trim()).map(x=>[x[0].trim(),x.slice(1).join('=').trim()])};CFG.postTo=$('tTo').value.trim();}
+function welcome(){$('welcome').hidden=!!(CFG.profile&&CFG.profile.name);}
 function applyCfg(){CFG={profile:{},accounts:{},tags:{base:[],brand:[]},postTo:'',...CFG};CFG.tags={base:[],brand:[],...(CFG.tags||{})};
   document.querySelectorAll('[data-p]').forEach(i=>{i.value=CFG.profile[i.dataset.p]||'';});
+  welcome();
   $('tBase').value=(CFG.tags.base||[]).join(' ');$('tBrand').value=(CFG.tags.brand||[]).map(([k,t])=>k+' = '+t).join('\n');$('tTo').value=CFG.postTo||'';renderAccts();
   $('acctList').innerHTML=Object.values(CFG.accounts).map(a=>`<option value="${esc(a.name)}">`).join('');}
 function learnAccount(){if(!rec.account)return;const k=acctKey(rec.account),old=CFG.accounts[k]||{};
@@ -542,17 +559,17 @@ function fillSaved(){
 }
 /* backup and restore: one JSON file with every recap and its photos */
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});
-$('backupBtn').onclick=async()=>{try{status('Packing the backup');const all=(await idb('recaps','readonly',st=>st.getAll()))||[];const photos={};
+$('backupBtn').onclick=async()=>{try{status('Making your copy');const all=(await idb('recaps','readonly',st=>st.getAll()))||[];const photos={};
   for(const r of all)for(const p of r.photos||[]){const b=await idb('photos','readonly',st=>st.get(p.pid));if(b)photos[p.pid]=await b64(b);}
   const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:CFG,recaps:all,photos})],{type:'application/json'}),`Recaps_Backup_${day}.json`,'application/json');}
-  catch(e){status(e&&e.name==='AbortError'?'Backup cancelled.':'Backup failed.');}};
+  await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:CFG,recaps:all,photos})],{type:'application/json'}),`My_Recaps_Copy_${day}.json`,'application/json');}
+  catch(e){status(e&&e.name==='AbortError'?'Cancelled.':'Could not make the copy. Try again.');}};
 $('restore').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(j.app!=='recapApp')throw 0;
     for(const [pid,u] of Object.entries(j.photos||{})){const b=await (await fetch(u)).blob();await idb('photos','readwrite',st=>st.put(b,pid));}
     if(j.config){const c=j.config;CFG={...CFG,...c,profile:{...CFG.profile,...(c.profile||{})},accounts:{...CFG.accounts,...(c.accounts||{})},tags:{...CFG.tags,...(c.tags||{})}};applyCfg();await idb('meta','readwrite',st=>st.put(CFG,'config'));}
-    for(const r of j.recaps||[])await idb('recaps','readwrite',st=>st.put(r));await loadList();preview();status(`Restored ${(j.recaps||[]).length} recaps`+(j.config?' and your settings.':'.'));}
-  catch{status('That file is not a recap backup.');}});
+    for(const r of j.recaps||[])await idb('recaps','readwrite',st=>st.put(r));await loadList();preview();{const n=(j.recaps||[]).length;status('Done. '+(n?`Added ${n} recap${n>1?'s':''}`:'')+(n&&j.config?' and ':'')+(j.config?'loaded the settings from the file':'')+'.');}}
+  catch{status('That file was not made by this app, so nothing was changed.');}});
 
 toForm();preview();
 (async()=>{try{const c=await idb('meta','readonly',st=>st.get('config'));if(c)CFG=c;applyCfg();preview();await loadList();const last=localStorage.getItem('lastRecap');if(last&&savedList.some(x=>x.id===last)){$('saved').value=last;$('saved').onchange();}}
