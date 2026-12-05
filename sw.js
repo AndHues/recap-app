@@ -1,5 +1,5 @@
 // Offline cache for the Event Recap Builder. Bump VERSION on every release.
-const VERSION='recaps-v5';
+const VERSION='recaps-v6';
 const FILES=['./','index.html','manifest.webmanifest','html2canvas.min.js','jspdf.umd.min.js',
   'fonts/lf-400.woff2','fonts/lf-600.woff2','fonts/lf-800.woff2',
   'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];

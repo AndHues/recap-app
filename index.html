@@ -155,12 +155,16 @@ details.set>summary::after{content:"+";font-size:24px;color:var(--teal)}details.
 <details class="sec set" id="settings">
   <summary>Settings</summary>
   <p class="hint">Everything here is saved only on this phone. Each person sets up their own.</p>
-  <h3>My details</h3><p class="hint">Printed in the PDF footer.</p>
+  <h3>My details</h3><p class="hint">Name, phone and email print in the PDF footer.</p>
   <div class="grid">
     <div><label for="pName">Name</label><input id="pName" data-p="name" autocomplete="name"></div>
-    <div><label for="pCompany">Company</label><input id="pCompany" data-p="company" autocomplete="organization"></div>
     <div><label for="pPhone">Phone</label><input id="pPhone" data-p="phone" inputmode="tel" autocomplete="tel"></div>
-    <div><label for="pEmail">Email</label><input id="pEmail" data-p="email" inputmode="email" autocomplete="email"></div>
+    <div class="full"><label for="pEmail">Email</label><input id="pEmail" data-p="email" inputmode="email" autocomplete="email"></div>
+  </div>
+  <h3>Private details</h3><p class="hint">Never printed, posted or included in a team setup. Kept only on this phone and in your own Back up file.</p>
+  <div class="grid">
+    <div><label for="pDivision">Division</label><input id="pDivision" data-p="division"></div>
+    <div><label for="pRoute">Route number</label><input id="pRoute" data-p="route" inputmode="numeric"></div>
   </div>
   <h3>My accounts</h3><p class="hint">Typing a saved account's name on a recap fills its address, license and LID. Accounts are also added here automatically when you save a recap.</p>
   <div id="accts"></div>
@@ -376,7 +380,7 @@ function header(){
    ${meta?`<div class="meta">${esc(meta)}</div>`:''}${loc?`<div class="meta">${esc(loc)}</div>`:''}
    ${brands().length?`<div class="chips">${brands().map(b=>`<span class="chip">${esc(b.name)}</span>`).join('')}</div>`:''}</div>`;
 }
-const foot=(n,t)=>{const p=CFG.profile||{};return `<div class="ft"><span>${esc([p.name,p.company,p.phone,p.email].filter(Boolean).join(' · '))}</span><span>${n} of ${t}</span></div>`;};
+const foot=(n,t)=>{const p=CFG.profile||{};return `<div class="ft"><span>${esc([p.name,p.phone,p.email].filter(Boolean).join(' · '))}</span><span>${n} of ${t}</span></div>`;};
 function drinksHtml(){const d=rec.drinks.filter(x=>x.name||x.brand);if(!d.length)return '';
   return `<h3>Featured drinks</h3><div class="dr">${d.map(x=>`<div><b>${esc(x.name||x.brand)}</b><span>${esc([x.name?x.brand:'',x.spec].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`;}
 function swagHtml(){const s=rec.swag.filter(x=>x.item);if(!s.length)return '';
