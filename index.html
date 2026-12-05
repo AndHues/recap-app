@@ -36,6 +36,7 @@ h1,h2,h3{margin:0;line-height:1.1}
   <div class="pick">
     <select id="saved" aria-label="Saved recaps"><option value="">Saved recaps loading</option></select>
     <button class="btn ghost" id="newBtn" type="button">New recap</button>
+    <button class="btn ghost" id="setBtn" type="button">Settings</button>
     <button class="btn ghost" id="backupBtn" type="button">Back up</button>
     <label class="btn ghost" for="restore" style="display:inline-flex;align-items:center">Restore<input id="restore" type="file" accept=".json,application/json" hidden></label>
   </div>
@@ -345,6 +346,7 @@ $('accts').addEventListener('click',e=>{if(!e.target.matches('.x'))return;const 
 $('addAcct').onclick=()=>{acctRows.push({name:'',address:'',license:'',lid:''});CFG._blank=(CFG._blank||0)+1;renderAccts();const ins=$('accts').querySelectorAll('.acct:last-child input');if(ins[0])ins[0].focus();};
 $('teamBtn').onclick=async()=>{readTags();try{await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:{tags:CFG.tags,postTo:CFG.postTo}})],{type:'application/json'}),'Recap_App_Team_Setup.json','application/json');}
   catch(e){status(e&&e.name==='AbortError'?'Share cancelled.':'Could not share the team setup.');}};
+$('setBtn').onclick=()=>{const d=$('settings');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});};
 $('addDrink').onclick=()=>{rec.drinks.push({name:'',brand:'',spec:''});renderDrinks();};
 $('addSwag').onclick=()=>{rec.swag.push({brand:'',item:'',qty:'',purpose:'Guest giveaway'});renderSwag();};
 $('file').addEventListener('change',async e=>{
