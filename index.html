@@ -163,8 +163,11 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid col
 details.set>summary{cursor:pointer;list-style:none;font-size:19px;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:space-between}
 details.set>summary::after{content:"+";font-size:24px;color:var(--teal)}details.set[open]>summary::after{content:"\2212"}
 .set h3{font-size:16px;font-weight:800;margin:18px 0 4px}
-.acct{display:grid;grid-template-columns:1.3fr 1.8fr 1fr 1fr 44px;gap:8px;align-items:end;margin-bottom:8px}
-@media(max-width:600px){.acct{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;padding-bottom:10px;border-bottom:1px solid var(--line)}.acct>div:nth-child(1){grid-column:1/3;grid-row:1}.acct .x{grid-column:3;grid-row:1}.acct>div:nth-child(2){grid-column:1/-1;grid-row:2}.acct>div:nth-child(3){grid-column:1;grid-row:3}.acct>div:nth-child(4){grid-column:2/-1;grid-row:3}}
+.abar{display:flex;gap:8px;flex-wrap:wrap}.abar input{flex:1 1 220px}
+.arows{display:grid;gap:6px;margin-top:10px}
+.arow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit;cursor:pointer}
+.arow b{font-size:15px}.arow span{font-size:13px;color:var(--mute)}
+.aedit{border:1px solid var(--teal);border-radius:10px;padding:12px;margin-top:10px;background:var(--field)}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 <details class="sec set" id="settings">
@@ -181,9 +184,18 @@ details.set>summary::after{content:"+";font-size:24px;color:var(--teal)}details.
     <div><label for="pDivision">Division</label><input id="pDivision" data-p="division"></div>
     <div><label for="pRoute">Route number</label><input id="pRoute" data-p="route" inputmode="numeric"></div>
   </div>
-  <h3>My accounts</h3><p class="hint">Typing a saved account's name on a recap fills its address, LLC and LID. Accounts are also added here automatically when you save a recap.</p>
-  <div id="accts"></div>
-  <button class="btn ghost" type="button" id="addAcct">Add account</button>
+  <h3>My accounts</h3><p class="hint">Typing a saved account's name on a recap fills its address, LLC and LID. Accounts are added here automatically when you save a recap. Search to find, edit or remove one.</p>
+  <div class="abar"><input id="acctSearch" type="search" placeholder="Search your accounts" aria-label="Search your accounts"><button class="btn ghost" type="button" id="addAcct">Add account</button></div>
+  <div class="aedit" id="acctEdit" hidden>
+    <div class="grid">
+      <div class="full"><label for="aName">Account</label><input id="aName"></div>
+      <div class="full"><label for="aAddr">Address</label><input id="aAddr"></div>
+      <div><label for="aLlc">LLC</label><input id="aLlc"></div>
+      <div><label for="aLid">LID</label><input id="aLid" inputmode="numeric"></div>
+    </div>
+    <div class="btnrow"><button class="btn" type="button" id="aSave">Save account</button><button class="btn ghost" type="button" id="aCancel">Cancel</button><button class="btn warn" type="button" id="aDel">Delete</button></div>
+  </div>
+  <div class="arows" id="acctRows"></div>
   <h3>Supplier post hashtags</h3><p class="hint">A post is only made when a brand on your recap matches a line below. Skip this if you don't make supplier posts.</p>
   <div class="grid">
     <div class="full"><label for="tBase">Hashtags on every post</label><input id="tBase" placeholder="#StateTag #RegionTag"></div>
@@ -351,7 +363,8 @@ function calc(){
 $('f').addEventListener('input',e=>{
   if(e.target.closest('#typeChips')){$('type').value=[...document.querySelectorAll('#typeChips input:checked')].map(x=>x.value).join(', ');}
   if(e.target.dataset.p){CFG.profile={...CFG.profile,[e.target.dataset.p]:e.target.value.trim()};saveCfg();schedule();if(e.target.dataset.p==='name'&&CFG.profile.name)$('welcome').hidden=true;return;}
-  if(e.target.closest('#accts')){const rw=e.target.closest('.acct');acctRows[+rw.dataset.a][e.target.dataset.k]=e.target.value.trim();setAccts(acctRows);return;}
+  if(e.target.id==='acctSearch'){renderAccts();return;}
+  if(e.target.closest('#acctEdit'))return;
   if(['tBase','tBrand','tTo'].includes(e.target.id)){readTags();saveCfg();schedule();return;}
   const r=e.target.closest('[data-i]');
   if(r){const i=+r.dataset.i,k=e.target.dataset.k;
@@ -369,10 +382,22 @@ $('f').addEventListener('click',e=>{
     else {const [gone]=rec.photos.splice(i,1);if(gone&&gone.pid)idb('photos','readwrite',st=>st.delete(gone.pid)).catch(()=>{});renderPhotos();}
     calc();}
 });
-$('accts').addEventListener('click',e=>{if(!e.target.matches('.x'))return;const i=+e.target.closest('.acct').dataset.a;acctRows.splice(i,1);setAccts(acctRows);renderAccts();});
-$('addAcct').onclick=()=>{acctRows.push({name:'',address:'',llc:'',lid:''});CFG._blank=(CFG._blank||0)+1;renderAccts();const ins=$('accts').querySelectorAll('.acct:last-child input');if(ins[0])ins[0].focus();};
+let editKey=null;
+function openAcct(k){editKey=k;const a=k?CFG.accounts[k]:{name:$('acctSearch').value.trim()};$('aName').value=a.name||'';$('aAddr').value=a.address||'';$('aLlc').value=a.llc||'';$('aLid').value=a.lid||'';
+  $('aDel').hidden=!k;$('aDel').dataset.c='';$('aDel').textContent='Delete';$('acctEdit').hidden=false;$('aName').focus();}
+function closeAcct(){editKey=null;$('acctEdit').hidden=true;}
+$('acctRows').addEventListener('click',e=>{const b=e.target.closest('.arow');if(b)openAcct(b.dataset.key);});
+$('addAcct').onclick=()=>openAcct(null);
+$('aCancel').onclick=closeAcct;
+$('aSave').onclick=()=>{const name=$('aName').value.trim();if(!name){$('aName').focus();return;}
+  if(editKey&&editKey!==acctKey(name))delete CFG.accounts[editKey];
+  CFG.accounts[acctKey(name)]={name,address:$('aAddr').value.trim(),llc:$('aLlc').value.trim(),lid:$('aLid').value.trim()};
+  saveCfg();closeAcct();applyCfg();status('Saved '+name+'.');};
+$('aDel').onclick=()=>{if($('aDel').dataset.c!=='1'){$('aDel').dataset.c='1';$('aDel').textContent='Tap again to delete';return;}
+  const n=CFG.accounts[editKey]?.name;delete CFG.accounts[editKey];saveCfg();closeAcct();applyCfg();status('Removed '+(n||'account')+'.');};
 $('teamBtn').onclick=async()=>{readTags();try{await deliver(new Blob([JSON.stringify({app:'recapApp',v:1,config:{tags:CFG.tags,postTo:CFG.postTo}})],{type:'application/json'}),'Recap_Hashtags_for_Team.json','application/json');}
   catch(e){status(e&&e.name==='AbortError'?'Cancelled.':'Could not make the hashtag file. Try again.');}};
+$('f').addEventListener('submit',e=>e.preventDefault());
 $('welcomeSet').onclick=()=>$('setBtn').click();
 $('setBtn').onclick=()=>{const d=$('settings');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});};
 $('addDrink').onclick=()=>{rec.drinks.push({name:'',brand:'',spec:''});renderDrinks();};
@@ -512,17 +537,15 @@ function openDB(){return DBH||(DBH=new Promise((res,rej)=>{const q=indexedDB.ope
 async function idb(store,mode,fn){const d=await openDB();return new Promise((res,rej)=>{const tx=d.transaction(store,mode);const st=tx.objectStore(store);
   const q=fn(st);let out;if(q)q.onsuccess=()=>{out=q.result;};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});}
 let cfgT;function saveCfg(){clearTimeout(cfgT);cfgT=setTimeout(()=>idb('meta','readwrite',st=>st.put(CFG,'config')).catch(()=>{}),400);}
-const acctArr=()=>Object.values(CFG.accounts).map(a=>({...a}));
-function setAccts(list){CFG.accounts={};for(const a of list)if(a.name&&a.name.trim())CFG.accounts[acctKey(a.name)]=a;CFG._blank=list.filter(a=>!a.name||!a.name.trim()).length;saveCfg();
-  $('acctList').innerHTML=Object.values(CFG.accounts).map(a=>`<option value="${esc(a.name)}">`).join('');}
-let acctRows=[];
-function renderAccts(){acctRows=acctArr();for(let k=0;k<(CFG._blank||0);k++)acctRows.push({name:'',address:'',llc:'',lid:''});
-  $('accts').innerHTML=acctRows.map((a,i)=>`<div class="acct" data-a="${i}">
-   <div><label>Account</label><input data-k="name" value="${esc(a.name)}"></div>
-   <div><label>Address</label><input data-k="address" value="${esc(a.address)}"></div>
-   <div><label>LLC</label><input data-k="llc" value="${esc(a.llc)}"></div>
-   <div><label>LID</label><input data-k="lid" inputmode="numeric" value="${esc(a.lid)}"></div>
-   <button class="x" type="button" aria-label="Remove account">&times;</button></div>`).join('');}
+function renderAccts(){const q=$('acctSearch').value.trim().toLowerCase();
+  const all=Object.entries(CFG.accounts).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name)));
+  const hits=q?all.filter(([k,a])=>[a.name,a.address,a.llc,a.lid].join(' ').toLowerCase().includes(q)):all;
+  $('acctSearch').placeholder=`Search your ${all.length} account${all.length===1?'':'s'}`;
+  const show=q?hits.slice(0,8):hits.slice(0,3);
+  $('acctRows').innerHTML=show.map(([k,a])=>`<button type="button" class="arow" data-key="${esc(k)}"><b>${esc(a.name)}</b><span>${esc([a.address,a.lid&&('LID '+a.lid)].filter(Boolean).join(' · '))}</span></button>`).join('')
+   +(!all.length?'<p class="hint" style="margin:0">No accounts yet. They are added when you save a recap, or tap Add account.</p>'
+    :q&&!hits.length?'<p class="hint" style="margin:0">No match. Tap Add account to add it.</p>'
+    :hits.length>show.length?`<p class="hint" style="margin:0">Showing ${show.length} of ${hits.length}. Type a name to find one.</p>`:'');}
 function readTags(){CFG.tags={base:$('tBase').value.split(/\s+/).filter(Boolean),
   brand:$('tBrand').value.split('\n').map(l=>l.split('=')).filter(x=>x.length>=2&&x[0].trim()&&x[1].trim()).map(x=>[x[0].trim(),x.slice(1).join('=').trim()])};CFG.postTo=$('tTo').value.trim();}
 function welcome(){$('welcome').hidden=!!(CFG.profile&&CFG.profile.name);}
